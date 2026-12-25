@@ -4,11 +4,15 @@ on:
   push:
     branches: [ main ]
   schedule:
-    - cron: '0 9 * * *' # Runs daily at 09:00 UTC
-  workflow_dispatch:    # Lets you trigger it manually from the Actions tab
+    - cron: '0 9 * * *'   # Runs daily at 09:00 UTC
+  workflow_dispatch:       # Lets you trigger it manually from the Actions tab
 
 permissions:
-  contents: write       # Allows the workflow to commit the updated index.html
+  contents: write          # Allows the workflow to commit the updated index.html
+
+concurrency:
+  group: update-index
+  cancel-in-progress: false
 
 jobs:
   build-and-update:
@@ -31,5 +35,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add index.html
-          git diff --staged --quiet || git commit -m "chore: update index.html"
-          git push
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update index.html"
+            git pull --rebase origin main
+            git push
+          fi
